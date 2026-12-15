@@ -1,0 +1,14 @@
+# Maven build outputs
+**/target/
+*.jar
+*.war
+*.class
+
+# IDE & temporary logs
+.vscode/
+.idea/
+*.iml
+*-error.txt
+*-log.txt
+.github/
+~$*.docx
