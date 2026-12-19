@@ -31,13 +31,15 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public AuthResponseDTO register(RegisterRequestDTO dto) {
         String email = dto.getEmail().trim().toLowerCase();
-        String phone = dto.getPhone() != null && !dto.getPhone().isBlank() ? dto.getPhone().trim() : null;
+        String phone = dto.getPhone() != null && !dto.getPhone().isBlank()
+                ? dto.getPhone().replaceAll("[\\s.-]", "")
+                : null;
 
         if (userRepository.existsByEmail(email)) {
-            throw new DuplicateResourceException("User", "email", email);
+            throw new DuplicateResourceException("Email '" + email + "' đã được đăng ký. Vui lòng đăng nhập hoặc dùng email khác.");
         }
         if (phone != null && userRepository.existsByPhone(phone)) {
-            throw new DuplicateResourceException("User", "phone", phone);
+            throw new DuplicateResourceException("Số điện thoại '" + phone + "' đã được sử dụng cho tài khoản khác.");
         }
 
         User user = userRepository.save(User.builder()

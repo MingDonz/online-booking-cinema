@@ -35,7 +35,7 @@ public class Movie {
     @Column(name = "age_rating", length = 10)
     private String ageRating; // P, C13, C16, C18
 
-    @Column(length = 50)
+    @Column(length = 255)
     private String language;
 
     @Column(name = "trailer_url", length = 500)

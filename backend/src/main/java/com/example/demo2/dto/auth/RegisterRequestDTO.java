@@ -26,7 +26,7 @@ public class RegisterRequestDTO {
     @Schema(example = "tranvanb@gmail.com")
     private String email;
 
-    @Pattern(regexp = "^(0|\\+84)\\d{9,10}$", message = "Số điện thoại không hợp lệ")
+    @Pattern(regexp = "^$|^(0|\\+84)\\d{9,10}$", message = "Số điện thoại không hợp lệ (ví dụ: 0912345678)")
     @Schema(example = "0987654321")
     private String phone;
 

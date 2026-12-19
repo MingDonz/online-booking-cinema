@@ -83,7 +83,7 @@ public class DataSeeder implements CommandLineRunner {
                 .description("CÄ‚Â¢u chuyĂ¡Â»â€¡n vĂ¡Â»Â cuĂ¡Â»â„¢c Ă„â€˜Ă¡Â»Âi cĂ¡Â»Â§a Mai, mĂ¡Â»â„¢t phĂ¡Â»Â¥ nĂ¡Â»Â¯ lÄ‚Â m nghĂ¡Â»Â massage trĂ¡Â»â€¹ liĂ¡Â»â€¡u vĂ¡Â»â€ºi nhiĂ¡Â»Âu uĂ¡ÂºÂ©n khÄ‚Âºc trong quÄ‚Â¡ khĂ¡Â»Â©.")
                 .durationMinutes(131)
                 .ageRating("C18")
-                .language("TiĂ¡ÂºÂ¿ng ViĂ¡Â»â€¡t")
+                .language("Tiếng Việt")
                 .director("TrĂ¡ÂºÂ¥n ThÄ‚Â nh")
                 .status("now_showing")
                 .releaseDate(LocalDate.of(2024, 2, 10))
@@ -104,7 +104,7 @@ public class DataSeeder implements CommandLineRunner {
                 .description("Paul Atreides hĂ¡Â»Â£p tÄ‚Â¡c cÄ‚Â¹ng Chani vÄ‚Â  ngĂ†Â°Ă¡Â»Âi Fremen trong cuĂ¡Â»â„¢c bÄ‚Â¡o thÄ‚Â¹ chĂ¡Â»â€˜ng lĂ¡ÂºÂ¡i nhĂ¡Â»Â¯ng kĂ¡ÂºÂ» Ă„â€˜Ä‚Â£ hĂ¡Â»Â§y hoĂ¡ÂºÂ¡i gia tĂ¡Â»â„¢c mÄ‚Â¬nh.")
                 .durationMinutes(166)
                 .ageRating("C16")
-                .language("TiĂ¡ÂºÂ¿ng Anh - PhĂ¡Â»Â¥ Ă„â€˜Ă¡Â»Â tiĂ¡ÂºÂ¿ng ViĂ¡Â»â€¡t")
+                .language("Tiếng Anh - Phụ đề Tiếng Việt")
                 .director("Denis Villeneuve")
                 .status("now_showing")
                 .releaseDate(LocalDate.of(2024, 3, 1))
@@ -126,7 +126,7 @@ public class DataSeeder implements CommandLineRunner {
                 .description("Po chuĂ¡ÂºÂ©n bĂ¡Â»â€¹ trĂ¡Â»Å¸ thÄ‚Â nh ThĂ¡Â»Â§ lĂ„Â©nh Tinh thĂ¡ÂºÂ§n cĂ¡Â»Â§a Thung lĂ…Â©ng BÄ‚Â¬nh YÄ‚Âªn vÄ‚Â  phĂ¡ÂºÂ£i tÄ‚Â¬m kiĂ¡ÂºÂ¿m mĂ¡Â»â„¢t ThĂ¡ÂºÂ§n Long Ă„ÂĂ¡ÂºÂ¡i HiĂ¡Â»â€¡p mĂ¡Â»â€ºi.")
                 .durationMinutes(94)
                 .ageRating("P")
-                .language("LĂ¡Â»â€œng tiĂ¡ÂºÂ¿ng ViĂ¡Â»â€¡t / PhĂ¡Â»Â¥ Ă„â€˜Ă¡Â»Â")
+                .language("Lồng tiếng Việt / Phụ đề")
                 .director("Mike Mitchell")
                 .status("now_showing")
                 .releaseDate(LocalDate.of(2024, 3, 8))
@@ -214,27 +214,31 @@ public class DataSeeder implements CommandLineRunner {
         holidayRepository.save(Holiday.builder().holidayDate(LocalDate.of(2026, 9, 2)).name("QuĂ¡Â»â€˜c KhÄ‚Â¡nh").type("national").build());
 
         // 6. TÄ‚Â i khoĂ¡ÂºÂ£n mĂ¡ÂºÂ«u
-        userRepository.save(User.builder()
-                .fullName("QuĂ¡ÂºÂ£n TrĂ¡Â»â€¹ ViÄ‚Âªn")
-                .email("admin@cinema.com")
-                .phone("0901234567")
-                .passwordHash(passwordEncoder.encode("Admin@123"))
-                .role("ADMIN")
-                .loyaltyPoints(1000)
-                .memberTier("platinum")
-                .status("active")
-                .build());
+        if (!userRepository.existsByEmail("admin@cinema.com")) {
+            userRepository.save(User.builder()
+                    .fullName("QuĂ¡ÂºÂ£n TrĂ¡Â»â€¹ ViÄ‚Âªn")
+                    .email("admin@cinema.com")
+                    .phone("0901234567")
+                    .passwordHash(passwordEncoder.encode("Admin@123"))
+                    .role("ADMIN")
+                    .loyaltyPoints(1000)
+                    .memberTier("platinum")
+                    .status("active")
+                    .build());
+        }
 
-        userRepository.save(User.builder()
-                .fullName("NguyĂ¡Â»â€¦n VĂ„Æ’n A")
-                .email("khachhang@gmail.com")
-                .phone("0912345678")
-                .passwordHash(passwordEncoder.encode("Customer@123"))
-                .role("CUSTOMER")
-                .loyaltyPoints(50)
-                .memberTier("bronze")
-                .status("active")
-                .build());
+        if (!userRepository.existsByEmail("khachhang@gmail.com")) {
+            userRepository.save(User.builder()
+                    .fullName("NguyĂ¡Â»â€¦n VĂ„Æ’n A")
+                    .email("khachhang@gmail.com")
+                    .phone("0912345678")
+                    .passwordHash(passwordEncoder.encode("Customer@123"))
+                    .role("CUSTOMER")
+                    .loyaltyPoints(50)
+                    .memberTier("bronze")
+                    .status("active")
+                    .build());
+        }
 
         log.info("KhĂ¡Â»Å¸i tĂ¡ÂºÂ¡o dĂ¡Â»Â¯ liĂ¡Â»â€¡u mĂ¡ÂºÂ«u TuĂ¡ÂºÂ§n 1 hoÄ‚Â n tĂ¡ÂºÂ¥t!");
     }

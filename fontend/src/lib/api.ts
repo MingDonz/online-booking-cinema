@@ -411,16 +411,39 @@ async function apiFetch<T>(
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
-    headers,
-  });
-
-  const json: ApiResponse<T> = await res.json();
-  if (!res.ok) {
-    throw new Error(json?.message || `HTTP Error ${res.status}`);
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...options,
+      headers,
+    });
+  } catch {
+    throw new Error(
+      'Không thể kết nối tới máy chủ Backend (http://localhost:8080). Vui lòng kiểm tra Backend đang chạy.'
+    );
   }
-  return json.data;
+
+  const rawText = await res.text();
+  let json: ApiResponse<T> | null = null;
+  if (rawText) {
+    try {
+      json = JSON.parse(rawText) as ApiResponse<T>;
+    } catch {
+      json = null;
+    }
+  }
+
+  if (!res.ok) {
+    if (json?.data && typeof json.data === 'object' && !Array.isArray(json.data)) {
+      const fieldMessages = Object.values(json.data as Record<string, unknown>)
+        .filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
+      if (fieldMessages.length > 0) {
+        throw new Error(fieldMessages.join(' • '));
+      }
+    }
+    throw new Error(json?.message || `Yêu cầu thất bại (HTTP ${res.status})`);
+  }
+  return (json ? json.data : undefined) as T;
 }
 
 /**

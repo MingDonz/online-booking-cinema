@@ -854,8 +854,13 @@ export default function HomePage() {
 
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!regFullName.trim() || !regEmail.trim() || !regPhone.trim() || !regPassword) {
+    const cleanPhone = regPhone.replace(/[\s.-]/g, '').trim();
+    if (!regFullName.trim() || !regEmail.trim() || !cleanPhone || !regPassword) {
       setRegError('Vui lòng điền đầy đủ các trường thông tin.');
+      return;
+    }
+    if (!/^(0|\+84)\d{9,10}$/.test(cleanPhone)) {
+      setRegError('Số điện thoại không hợp lệ (10–11 số, bắt đầu bằng 0 hoặc +84).');
       return;
     }
     if (regPassword !== regConfirmPassword) {
@@ -871,8 +876,8 @@ export default function HomePage() {
       setRegError(null);
       const auth = await cineBookingApi.register({
         fullName: regFullName.trim(),
-        email: regEmail.trim(),
-        phone: regPhone.trim(),
+        email: regEmail.trim().toLowerCase(),
+        phone: cleanPhone,
         password: regPassword,
       });
       if (auth?.user) {
@@ -880,6 +885,11 @@ export default function HomePage() {
         setUserProfile(auth.user);
         setEditFullName(auth.user.fullName || '');
         setEditPhone(auth.user.phone || '');
+        setFavorites([]);
+        setUserBookings([]);
+        setNotifications([]);
+        const loyalty = await cineBookingApi.getMyLoyaltySummary().catch(() => null);
+        setLoyaltySummary(loyalty);
         setShowAuthModal(false);
         setRegFullName('');
         setRegEmail('');
@@ -4511,6 +4521,7 @@ export default function HomePage() {
                   onClick={() => {
                     setAuthModalTab('login');
                     setLoginError(null);
+                    setRegError(null);
                   }}
                   className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     authModalTab === 'login'
@@ -4524,6 +4535,7 @@ export default function HomePage() {
                   type="button"
                   onClick={() => {
                     setAuthModalTab('register');
+                    setLoginError(null);
                     setRegError(null);
                   }}
                   className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
@@ -4682,21 +4694,30 @@ export default function HomePage() {
                       <label className="text-xs font-semibold theme-text-muted">
                         Mật khẩu
                       </label>
-                      <input
-                        type="password"
-                        required
-                        value={regPassword}
-                        onChange={(e) => setRegPassword(e.target.value)}
-                        placeholder=">= 6 ký tự"
-                        className="w-full px-3 py-2 rounded-xl bg-[#0A1830] border border-[#1E365F] text-xs text-white placeholder-[#475569] focus:outline-none focus:border-[#693BFF]"
-                      />
+                      <div className="relative">
+                        <input
+                          type={showRegPassword ? 'text' : 'password'}
+                          required
+                          value={regPassword}
+                          onChange={(e) => setRegPassword(e.target.value)}
+                          placeholder=">= 6 ký tự"
+                          className="w-full px-3 pr-9 py-2 rounded-xl bg-[#0A1830] border border-[#1E365F] text-xs text-white placeholder-[#475569] focus:outline-none focus:border-[#693BFF]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowRegPassword(!showRegPassword)}
+                          className="absolute right-2.5 top-2.5 text-[#64748B] hover:text-white cursor-pointer"
+                        >
+                          {showRegPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                        </button>
+                      </div>
                     </div>
                     <div className="space-y-1">
                       <label className="text-xs font-semibold theme-text-muted">
                         Nhập lại
                       </label>
                       <input
-                        type="password"
+                        type={showRegPassword ? 'text' : 'password'}
                         required
                         value={regConfirmPassword}
                         onChange={(e) => setRegConfirmPassword(e.target.value)}
