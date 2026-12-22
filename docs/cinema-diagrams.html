@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CineBooking — Sơ đồ Service &amp; Workflow</title>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'dark',
+      securityLevel: 'loose',
+      fontFamily: 'Segoe UI, system-ui, -apple-system, sans-serif',
+      flowchart: { curve: 'basis', htmlLabels: true },
+      sequence: { actorMargin: 45, messageMargin: 35 }
+    });
+  </script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-soft: rgba(99, 102, 241, 0.15);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    header h1 span { color: #818cf8; }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    nav a, .btn {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.84rem;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+    }
+    nav a:hover, .btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+      display: grid;
+      gap: 24px;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      scroll-margin-top: 76px;
+    }
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-size: 1.08rem;
+      color: #c7d2fe;
+    }
+    .badge {
+      font-size: 0.75rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      white-space: nowrap;
+    }
+    .desc {
+      margin: 0 0 14px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .diagram-box {
+      overflow-x: auto;
+      padding: 12px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      text-align: center;
+    }
+    .mermaid {
+      display: inline-block;
+      min-width: 100%;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      font-size: 0.88rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 12px;
+      border: 1px solid #1e293b;
+    }
+    th {
+      background: #1e293b;
+      color: #c7d2fe;
+      font-weight: 600;
+    }
+    tr:nth-child(even) td { background: rgba(15, 23, 42, 0.55); }
+    code {
+      background: #1e293b;
+      color: #93c5fd;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.82rem;
+    }
+    @media print {
+      header { position: static; }
+      nav { display: none; }
+      body { background: #fff; color: #111; }
+      section { break-inside: avoid; border-color: #cbd5e1; background: #fff; }
+      .diagram-box { background: #fff; border-color: #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><span>CineBooking</span> — Sơ đồ Kiến trúc Service &amp; Workflow</h1>
+    <nav>
+      <a href="#arch-app">1. Kiến trúc App</a>
+      <a href="#arch-micro">2. Microservices</a>
+      <a href="#service-map">3. Bản đồ Service</a>
+      <a href="#wf-booking">4. Đặt vé &amp; ZaloPay</a>
+      <a href="#wf-state">5. Trạng thái đơn</a>
+      <a href="#wf-loyalty">6. CineClub &amp; Wheel</a>
+      <a href="#wf-checkin">7. Soát vé QR</a>
+      <a href="#wf-gateway">8. Gateway Flow</a>
+      <button class="btn" onclick="window.print()">In / Xuất PDF</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 1. App Architecture -->
+    <section id="arch-app">
+      <div class="sec-head">
+        <h2>1. Kiến trúc tổng thể CineBooking (Frontend ↔ Backend ↔ External)</h2>
+        <span class="badge">Next.js 15 + Spring Boot 4.1.1</span>
+      </div>
+      <p class="desc">Tổng quan các phân hệ giao diện, lớp bảo mật JWT RBAC, 21 REST Controller, tác vụ nền giữ ghế và tích hợp MySQL / ZaloPay / Cloudinary.</p>
+      <div class="diagram-box">
+        <pre class="mermaid">
+flowchart LR
+    subgraph FE["Frontend (Next.js 15 / React 19 - :3000)"]
+        UI["Trang chủ & Khám phá phim\n(app/page.tsx)"]
+        BOOK["Chọn ghế 2D & Đặt vé\n(booking/[showtimeId], SeatMap2D)"]
+        WHEEL["Ưu đãi & Vòng quay\n(LuckyWheel.tsx)"]
+        ADMIN["Trang Quản trị Admin\n(admin/page.tsx - 7 tabs)"]
+        CLIENT["API Client + JWT + Store\n(lib/api.ts, useSeatStore.ts)"]
+    end
+
+    subgraph BE["Backend (Spring Boot 4.1.1 / Java 21 - :8080)"]
+        SEC["SecurityConfig + JwtAuthenticationFilter\n(Stateless RBAC: CUSTOMER / STAFF / ADMIN)"]
+        CTRL["21 REST Controllers (/api/v1/**)"]
+        SVC["22 Business Services\n(Booking, Payment, PriceRule, Coupon,\nLuckyWheel, Loyalty, Dashboard...)"]
+        SCHED["Scheduler @Scheduled(30s)\nGiải phóng ghế giữ quá hạn 5 phút"]
+    end
+
+    subgraph EXT["Cơ sở dữ liệu & Tích hợp ngoài"]
+        DB[("MySQL\n27 bảng JPA")]
+        ZALO["ZaloPay Sandbox v2\n(HMAC-SHA256 Create/Query/Callback)"]
+        CLOUD["Cloudinary\n(Upload Poster / Banner)"]
+    end
+
+    UI & BOOK & WHEEL & ADMIN --> CLIENT
+    CLIENT -->|HTTP/JSON + Bearer JWT| SEC --> CTRL --> SVC
+    SCHED --> SVC
+    SVC --> DB
+    SVC <-->|Payment & Callback| ZALO
+    SVC -->|Upload Media| CLOUD
+        </pre>
+      </div>
+    </section>
+
+    <!-- 2. Microservices Architecture -->
+    <section id="arch-micro">
+      <div class="sec-head">
+        <h2>2. Kiến trúc Cinema Microservices (API Gateway + Eureka + RabbitMQ)</h2>
+        <span class="badge">Spring Cloud 2023.0.2 / Docker Compose</span>
+      </div>
+      <p class="desc">Chỉ mở cổng <code>8000</code> (API Gateway) ra ngoài; các service nghiệp vụ giao tiếp nội bộ trong mạng <code>cinema-net</code> qua Eureka + LoadBalancer và RabbitMQ.</p>
+      <div class="diagram-box">
+        <pre class="mermaid">
+flowchart LR
+    CLIENT["Client / Postman"] -->|HTTP :8000| GW["API Gateway (:8000)\nSpring Cloud Gateway WebFlux\nPath + Method Predicate, StripPrefix,\nGatewayLoggingFilter"]
+
+    subgraph NET["Docker Network: cinema-net (Internal)"]
+        GW <-->|Discovery & LB TTL 5s| EUR["Eureka Server (:8761)\nService Registry"]
+        GW -->|lb://cinema-service| CS1["Cinema Service #1 (:8081)\nX-Instance-Id"]
+        GW -->|lb://cinema-service| CS2["Cinema Service #2 (:8085)\nScale Profile"]
+        GW -->|lb://booking-service| BS["Booking Service (:8082)\nOpenFeign + LoadBalancer"]
+        GW -->|lb://user-service| US["User Service (:8083)\nX-Instance-Id"]
+        GW -->|lb://notification-service| NS["Notification Service (:8084)\nRabbitMQ Consumer"]
+
+        BS -->|OpenFeign lb://| CS1
+        BS -->|OpenFeign lb://| US
+        BS -->|BookingCreatedEvent| MQ["RabbitMQ (:5672)"]
+        MQ -->|Async Consume| NS
+
+        CS1 & CS2 & BS & US & NS --> MYSQL[("MySQL 8.0 (:3306)\ncinema_db, booking_db,\nuser_db, notification_db")]
+    end
+        </pre>
+      </div>
+    </section>
+
+    <!-- 3. Service Map & RBAC -->
+    <section id="service-map">
+      <div class="sec-head">
+        <h2>3. Bản đồ Nhóm Service &amp; Phân quyền RBAC (Backend CineBooking)</h2>
+        <span class="badge">21 Controllers • 27 Entities</span>
+      </div>
+      <div class="diagram-box">
+        <pre class="mermaid">
+flowchart TD
+    REQ["HTTP Request /api/v1/**"] --> JWT["JwtAuthenticationFilter"]
+    JWT --> R1["GUEST (Công khai)"]
+    JWT --> R2["CUSTOMER (Đã đăng nhập)"]
+    JWT --> R3["STAFF (Quầy rạp)"]
+    JWT --> R4["ADMIN (Quản trị)"]
+
+    R1 --> S1["Catalog Service\nMovies, Genres, Cinemas, Rooms,\nSeats, Showtimes, Banners, Holidays,\nPrice Calculate, LuckyWheel Prizes"]
+    R2 --> S2["Customer Service\nBookings (của mình), ZaloPay,\nRefund Request, Coupon Redeem/Apply,\nLuckyWheel Spin, Reviews, Favorites"]
+    R3 --> S3["Counter Service\nQR Ticket Check-in, F&B Claim,\nCounter Payment Process,\nView Refunds & Price Rules"]
+    R4 --> S4["Admin Service\nCRUD Catalog & Rules/Coupons,\nApprove Refunds, Release Expired,\nUsers, Moderate Reviews, Dashboard"]
+        </pre>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Nhóm Service</th>
+            <th>Controllers / Services chính</th>
+            <th>Entities cốt lõi</th>
+            <th>Quyền truy cập</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Auth &amp; User</strong></td>
+            <td><code>AuthController</code>, <code>UserController</code>, <code>UserDeviceController</code></td>
+            <td><code>User</code>, <code>UserDevice</code>, <code>LoyaltyTransaction</code></td>
+            <td>Login/Register: Guest • Profile/Loyalty: Auth • Quản lý: ADMIN</td>
+          </tr>
+          <tr>
+            <td><strong>Phim &amp; Lịch chiếu</strong></td>
+            <td><code>MovieController</code>, <code>GenreController</code>, <code>CinemaController</code>, <code>ShowtimeController</code>, <code>SeatController</code></td>
+            <td><code>Movie</code>, <code>Genre</code>, <code>MovieCast</code>, <code>Cinema</code>, <code>CinemaRoom</code>, <code>Seat</code>, <code>Showtime</code></td>
+            <td>GET: Guest • POST/PUT/DELETE: ADMIN</td>
+          </tr>
+          <tr>
+            <td><strong>Giá vé &amp; Bắp nước</strong></td>
+            <td><code>TicketPriceRuleController</code>, <code>HolidayController</code>, <code>FnbItemController</code></td>
+            <td><code>TicketPriceRule</code>, <code>Holiday</code>, <code>FnbItem</code></td>
+            <td>Calculate &amp; F&amp;B GET: Guest • Rules: STAFF/ADMIN</td>
+          </tr>
+          <tr>
+            <td><strong>Đặt vé &amp; Thanh toán</strong></td>
+            <td><code>BookingController</code>, <code>PaymentController</code></td>
+            <td><code>Booking</code>, <code>Ticket</code>, <code>BookingFnb</code>, <code>BookingStatusHistory</code>, <code>PaymentAttempt</code>, <code>Refund</code></td>
+            <td>Đặt/Hủy/Refund: Owner • Check-in/F&amp;B/Pay: STAFF/ADMIN • Duyệt Refund: ADMIN</td>
+          </tr>
+          <tr>
+            <td><strong>Ưu đãi &amp; Tương tác</strong></td>
+            <td><code>CouponController</code>, <code>LuckyWheelController</code>, <code>ReviewController</code>, <code>FavoriteController</code>, <code>NotificationController</code></td>
+            <td><code>Coupon</code>, <code>LuckyWheelPrize</code>, <code>SpinHistory</code>, <code>Review</code>, <code>Favorite</code>, <code>Notification</code></td>
+            <td>Redeem/Spin/Review/Favorite: Auth • Duyệt Review &amp; CRUD Coupon: ADMIN</td>
+          </tr>
+          <tr>
+            <td><strong>Quản trị &amp; Media</strong></td>
+            <td><code>DashboardController</code>, <code>UploadController</code>, <code>BannerController</code></td>
+            <td><code>Banner</code> + tổng hợp doanh thu</td>
+            <td>Dashboard: ADMIN • Upload: Auth</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 4. Workflow 1: Booking & ZaloPay -->
+    <section id="wf-booking">
+      <div class="sec-head">
+        <h2>4. Workflow Đặt vé, Giữ ghế 5 phút &amp; Thanh toán ZaloPay</h2>
+        <span class="badge">BookingServiceImpl + PaymentServiceImpl</span>
+      </div>
+      <div class="diagram-box">
+        <pre class="mermaid">
+sequenceDiagram
+    actor User as Khách hàng
+    participant FE as Frontend (:3000)
+    participant BK as BookingService
+    participant PR as PriceRule & CouponService
+    participant PAY as PaymentService
+    participant ZP as ZaloPay Sandbox v2
+    participant DB as MySQL
+
+    User->>FE: Chọn suất chiếu & ghế trên SeatMap2D
+    FE->>BK: GET /api/v1/showtimes/{id}/seats
+    BK-->>FE: Trạng thái ghế (AVAILABLE / HOLD / BOOKED) + giá động
+
+    User->>FE: Chọn F&B, nhập Coupon & xác nhận đặt vé
+    FE->>BK: POST /api/v1/bookings
+    BK->>DB: releaseExpiredHoldBookings() (quá hạn 5 phút)
+    BK->>DB: Kiểm tra suất chiếu open, ghế thuộc phòng, không trùng/bị khóa
+    BK->>PR: Tính giá động 6 chiều + kiểm tra & trừ giảm giá Coupon
+    BK->>DB: Lưu Booking (pending/unpaid, holdExpiresAt=+5m), Tickets (QR), BookingFnb
+    BK-->>FE: Trả về BookingResponseDTO (mã đơn BK-...)
+
+    alt Thanh toán ZaloPay Sandbox
+        FE->>PAY: POST /api/v1/payments/zalopay/create/{bookingId}
+        PAY->>ZP: POST /v2/create (ký HMAC-SHA256)
+        ZP-->>PAY: order_url, qr_code, zp_trans_token
+        PAY-->>FE: Hiển thị QR / chuyển trang ZaloPay
+        ZP->>PAY: POST /payments/zalopay/callback (hoặc query /return)
+        PAY->>DB: Chuyển confirmed/paid, xóa holdExpiresAt
+        PAY->>DB: Cộng điểm (+floor(total/1000)), cập nhật hạng, gửi Notification
+        PAY-->>FE: Hiển thị vé điện tử & mã QR Check-in
+    else Quá 5 phút chưa thanh toán
+        Note over BK,DB: @Scheduled(fixedRate = 30000)
+        BK->>DB: Tự hủy (cancelled), hoàn lượt Coupon, giải phóng ghế
+    end
+        </pre>
+      </div>
+    </section>
+
+    <!-- 5. Workflow 2: Booking State Machine -->
+    <section id="wf-state">
+      <div class="sec-head">
+        <h2>5. Vòng đời trạng thái Đơn đặt vé (Booking State Machine)</h2>
+        <span class="badge">BookingStatusHistory</span>
+      </div>
+      <div class="diagram-box">
+        <pre class="mermaid">
+stateDiagram-v2
+    [*] --> pending : POST /api/v1/bookings\n(paymentStatus=unpaid, giữ ghế 5 phút)
+
+    pending --> confirmed : Thanh toán thành công (ZaloPay / Quầy)\n-> paymentStatus=paid, cộng điểm CineClub,\ngửi Notification, sinh vé QR
+    pending --> cancelled : Khách hủy (PUT /bookings/{id}/cancel)\nhoặc hết 5 phút (SYSTEM Scheduler)\n-> Giải phóng ghế & hoàn lượt Coupon
+
+    confirmed --> cancelled : Khách yêu cầu hoàn tiền (POST /refunds)\n& ADMIN duyệt (PUT /refunds/{id}/process)\n-> paymentStatus=refunded,\nhoàn lượt Coupon & thu hồi điểm đã cộng
+
+    confirmed --> [*] : Check-in QR vé & nhận F&B tại rạp
+    cancelled --> [*]
+        </pre>
+      </div>
+    </section>
+
+    <!-- 6. Workflow 3: CineClub & Lucky Wheel -->
+    <section id="wf-loyalty">
+      <div class="sec-head">
+        <h2>6. Workflow Tích điểm CineClub, Kho Ưu Đãi &amp; Vòng Quay CineWheel</h2>
+        <span class="badge">CouponServiceImpl + LuckyWheelServiceImpl</span>
+      </div>
+      <div class="diagram-box">
+        <pre class="mermaid">
+flowchart LR
+    PAY["Thanh toán đơn đặt vé\n(paid/confirmed)"] --> EARN["Tích điểm tự động\n+floor(totalAmount / 1.000) điểm"]
+    EARN --> TIER{"Cập nhật hạng\nmemberTier"}
+    TIER -->|"< 200 pts"| B["Bronze"]
+    TIER -->|"200 - 499 pts"| S["Silver"]
+    TIER -->|"500 - 999 pts"| G["Gold"]
+    TIER -->|">= 1.000 pts"| P["Platinum"]
+
+    EARN --> REDEEM["Đổi Coupon bằng điểm\nPOST /coupons/{id}/redeem"]
+    REDEEM --> APPLY["Áp mã khi đặt vé\nPOST /coupons/apply\n(Kiểm tra đã đổi & còn lượt)"]
+
+    EARN --> SPIN["Quay CineWheel (-200 điểm)\nPOST /lucky-wheel/spin"]
+    SPIN --> WR["Weighted Random\n(8 ô giải thưởng active)"]
+    WR -->|POINTS| PTS["Cộng 50 / 100 / 200 / 1000 điểm\nvào loyaltyPoints"]
+    WR -->|COUPON| CPN["Tạo mã CINE20K / CINE50K\n(1 lượt, HSD 30 ngày)"]
+    WR -->|FNB| POP["Tạo mã POPCORN-... 45.000đ\n(1 lượt, HSD 15 ngày)"]
+    WR -->|NO_PRIZE| NP["May mắn lần sau"]
+        </pre>
+      </div>
+    </section>
+
+    <!-- 7. Workflow 4: QR Check-in & F&B Claim -->
+    <section id="wf-checkin">
+      <div class="sec-head">
+        <h2>7. Workflow Soát vé QR Check-in &amp; Xuất Bắp nước tại quầy</h2>
+        <span class="badge">STAFF / ADMIN</span>
+      </div>
+      <div class="diagram-box">
+        <pre class="mermaid">
+flowchart TD
+    SCAN["Nhân viên quét mã vé TK-..."] --> C1{"Mã vé tồn tại\ntrong DB?"}
+    C1 -->|Không| ERR1["400: Cảnh báo vé giả / không hợp lệ"]
+    C1 -->|Có| C2{"Đơn đã paid và\nchưa hủy/hoàn tiền?"}
+    C2 -->|Không| ERR2["400: Chặn vé chưa thanh toán hoặc đã hủy"]
+    C2 -->|Có| C3{"Đúng cụm rạp &\nsuất chiếu đang soát?"}
+    C3 -->|Không| ERR3["400: Sai cụm rạp hoặc sai suất chiếu"]
+    C3 -->|Có| C4{"checkinStatus\n== unchecked?"}
+    C4 -->|checked| ERR4["400: Vé đã được sử dụng trước đó"]
+    C4 -->|unchecked| OK["Cập nhật checked + checkinAt\nMở cổng vào phòng chiếu"]
+    OK --> FNB["Quầy bắp nước:\nPOST /bookings/{id}/fnb/claim\n(unclaimed -> claimed)"]
+        </pre>
+      </div>
+    </section>
+
+    <!-- 8. Workflow 5: API Gateway + Eureka + LoadBalancer -->
+    <section id="wf-gateway">
+      <div class="sec-head">
+        <h2>8. Workflow Request qua API Gateway, Eureka &amp; LoadBalancer (Lab 6)</h2>
+        <span class="badge">Round-Robin 60/60 &amp; Failover</span>
+      </div>
+      <div class="diagram-box">
+        <pre class="mermaid">
+sequenceDiagram
+    actor C as Client / Postman
+    participant GW as API Gateway (:8000)
+    participant FLT as GatewayLoggingFilter
+    participant LB as Spring Cloud LoadBalancer
+    participant EUR as Eureka Server (:8761)
+    participant CS1 as cinema-service (:8081)
+    participant CS2 as cinema-service-2 (:8085)
+
+    EUR-->>LB: Cache danh sách instance UP (fetch 5s, LB TTL 5s)
+    C->>GW: GET /api/showtimes/1 (hoặc /cinema/api/showtimes/1)
+    GW->>GW: Khớp Path + Method=GET Predicate (+ StripPrefix=1 nếu /cinema/**)
+    GW->>FLT: Gắn X-Request-Id & bắt đầu đếm thời gian
+    GW->>LB: Phân giải lb://cinema-service (Round-Robin)
+    alt Request lẻ
+        LB->>CS1: Forward HTTP nội bộ (cinema-net)
+        CS1-->>GW: 200 OK + X-Instance-Id: ...:8081
+    else Request chẵn
+        LB->>CS2: Forward HTTP nội bộ (cinema-net)
+        CS2-->>GW: 200 OK + X-Instance-Id: ...:8085
+    end
+    FLT-->>C: 200 OK + X-Gateway-Name, X-Gateway-Route,\nX-Request-Id, X-Gateway-Response-Time-Ms, X-Instance-Id
+        </pre>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

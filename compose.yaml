@@ -52,6 +52,28 @@ services:
     networks:
       - cinema-net
 
+  api-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: api-gateway
+    environment:
+      SERVER_PORT: 8000
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+    ports:
+      - "8000:8000"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "curl", "-fsS", "http://localhost:8000/actuator/health" ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - cinema-net
+
   cinema-service:
     build:
       context: .
@@ -59,20 +81,20 @@ services:
       args:
         MODULE: cinema-service
     environment:
-      SERVER_PORT: 8085
+      SERVER_PORT: 8081
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/cinema_db?allowPublicKeyRetrieval=true&useSSL=false
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: root
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
-    ports:
-      - "8085:8085"
+    expose:
+      - "8081"
     depends_on:
       mysql:
         condition: service_healthy
       eureka-server:
         condition: service_healthy
     healthcheck:
-      test: [ "CMD", "curl", "-fsS", "http://localhost:8085/actuator/health" ]
+      test: [ "CMD", "curl", "-fsS", "http://localhost:8081/actuator/health" ]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -93,8 +115,8 @@ services:
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: root
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
-    ports:
-      - "8085:8085"
+    expose:
+      - "8085"
     depends_on:
       mysql:
         condition: service_healthy
@@ -120,8 +142,8 @@ services:
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: root
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
-    ports:
-      - "8083:8083"
+    expose:
+      - "8083"
     depends_on:
       mysql:
         condition: service_healthy
@@ -151,8 +173,8 @@ services:
       SPRING_RABBITMQ_USERNAME: guest
       SPRING_RABBITMQ_PASSWORD: guest
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
-    ports:
-      - "8082:8082"
+    expose:
+      - "8082"
     depends_on:
       mysql:
         condition: service_healthy
@@ -184,8 +206,8 @@ services:
       SPRING_RABBITMQ_USERNAME: guest
       SPRING_RABBITMQ_PASSWORD: guest
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
-    ports:
-      - "8084:8084"
+    expose:
+      - "8084"
     depends_on:
       mysql:
         condition: service_healthy

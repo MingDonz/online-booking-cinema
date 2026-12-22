@@ -7,6 +7,7 @@ COPY cinema-service/pom.xml cinema-service/pom.xml
 COPY booking-service/pom.xml booking-service/pom.xml
 COPY user-service/pom.xml user-service/pom.xml
 COPY notification-service/pom.xml notification-service/pom.xml
+COPY api-gateway/pom.xml api-gateway/pom.xml
 
 RUN mvn -B -DskipTests dependency:go-offline
 
@@ -15,6 +16,7 @@ COPY cinema-service/src cinema-service/src
 COPY booking-service/src booking-service/src
 COPY user-service/src user-service/src
 COPY notification-service/src notification-service/src
+COPY api-gateway/src api-gateway/src
 
 RUN mvn -B -DskipTests package
 

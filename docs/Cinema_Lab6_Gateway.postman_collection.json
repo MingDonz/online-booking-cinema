@@ -1,0 +1,161 @@
+{
+  "info": {
+    "name": "Cinema Microservices - Lab 6 (API Gateway)",
+    "_postman_id": "6f8a2c10-9e4a-4b11-9c12-lab6gateway001",
+    "description": "Bo test API Gateway (Spring Cloud Gateway WebFlux, port 8000) cho du an Cinema Microservices - Lab 6.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "gatewayUrl",
+      "value": "http://localhost:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Gateway Actuator Routes",
+      "request": {
+        "method": "GET",
+        "url": "{{gatewayUrl}}/actuator/gateway/routes"
+      }
+    },
+    {
+      "name": "1. GET All Showtimes (cinema-service)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Has X-Gateway-Name', () => pm.expect(pm.response.headers.get('X-Gateway-Name')).to.eql('cinema-api-gateway'));",
+              "console.log('X-Instance-Id:', pm.response.headers.get('X-Instance-Id'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{gatewayUrl}}/api/showtimes"
+      }
+    },
+    {
+      "name": "2. GET Showtime #1 via StripPrefix (/cinema/api/showtimes/1)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Route rewrite header', () => pm.expect(pm.response.headers.get('X-Gateway-Route')).to.eql('cinema-service-rewrite'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{gatewayUrl}}/cinema/api/showtimes/1"
+      }
+    },
+    {
+      "name": "3. GET User #1 (user-service)",
+      "request": {
+        "method": "GET",
+        "url": "{{gatewayUrl}}/api/users/1"
+      }
+    },
+    {
+      "name": "4. POST Create Booking (booking-service -> RabbitMQ)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 201 Created', () => pm.response.to.have.status(201));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": 1,\n  \"items\": [\n    {\n      \"showtimeId\": 1,\n      \"quantity\": 2\n    }\n  ]\n}"
+        },
+        "url": "{{gatewayUrl}}/api/bookings"
+      }
+    },
+    {
+      "name": "5. GET Notifications (notification-service)",
+      "request": {
+        "method": "GET",
+        "url": "{{gatewayUrl}}/api/notifications"
+      }
+    },
+    {
+      "name": "6. Negative - Invalid Path (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 404 Not Found', () => pm.response.to.have.status(404));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{gatewayUrl}}/api/unknown-path"
+      }
+    },
+    {
+      "name": "7. Negative - Disallowed Method DELETE (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 404 due to Method=GET predicate', () => pm.response.to.have.status(404));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": "{{gatewayUrl}}/api/showtimes/1"
+      }
+    },
+    {
+      "name": "8. LoadBalancer Runner - GET Showtime #1 (100+ iterations)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "const inst = pm.response.headers.get('X-Instance-Id') || 'unknown';",
+              "const route = pm.response.headers.get('X-Gateway-Route') || 'unknown';",
+              "console.log('Iteration', pm.info.iteration + 1, '-> instance:', inst, 'route:', route);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{gatewayUrl}}/api/showtimes/1"
+      }
+    }
+  ]
+}

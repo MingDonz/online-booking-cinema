@@ -1,0 +1,79 @@
+server:
+  port: ${SERVER_PORT:8000}
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    loadbalancer:
+      cache:
+        ttl: 5s
+    gateway:
+      httpclient:
+        connect-timeout: 3000
+        response-timeout: 8s
+      default-filters:
+        - AddResponseHeader=X-Gateway-Name, cinema-api-gateway
+      routes:
+        - id: cinema-service-route
+          uri: lb://cinema-service
+          predicates:
+            - Path=/api/showtimes,/api/showtimes/**
+            - Method=GET
+          filters:
+            - AddResponseHeader=X-Gateway-Route, cinema-service
+
+        - id: cinema-prefix-route
+          uri: lb://cinema-service
+          predicates:
+            - Path=/cinema/**
+            - Method=GET
+          filters:
+            - StripPrefix=1
+            - AddResponseHeader=X-Gateway-Route, cinema-service-rewrite
+
+        - id: booking-service-route
+          uri: lb://booking-service
+          predicates:
+            - Path=/api/bookings,/api/bookings/**
+            - Method=GET,POST
+          filters:
+            - AddResponseHeader=X-Gateway-Route, booking-service
+
+        - id: user-service-route
+          uri: lb://user-service
+          predicates:
+            - Path=/api/users,/api/users/**
+            - Method=GET
+          filters:
+            - AddResponseHeader=X-Gateway-Route, user-service
+
+        - id: notification-service-route
+          uri: lb://notification-service
+          predicates:
+            - Path=/api/notifications,/api/notifications/**
+            - Method=GET
+          filters:
+            - AddResponseHeader=X-Gateway-Route, notification-service
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/}
+    registry-fetch-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${spring.cloud.client.ip-address:localhost}:${server.port}
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 15
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    health:
+      show-details: always
+    gateway:
+      enabled: true
